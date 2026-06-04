@@ -38,6 +38,7 @@ export default function Home() {
     altura: '',
     idade: '',
     sexo: 'masculino',
+    refeicoesDiarias: '5',
   });
 
   const [results, setResults] = useState<CalculationResults | null>(null);
@@ -148,12 +149,14 @@ export default function Home() {
 
   const generateMealPlan = (macros: CalculationResults) => {
     // Implementação do cardápio será feita no componente MealPlanDisplay
+    const refeicoes = parseInt(formData.refeicoesDiarias);
     setMealPlan({
       calorias: macros.calorias,
       proteina: macros.proteina,
       carboidratos: macros.carboidratos,
       gordura: macros.gordura,
       fibras: macros.fibras,
+      refeicoesDiarias: refeicoes,
     });
   };
 
@@ -239,7 +242,7 @@ export default function Home() {
             <Card className="wellness-card">
               <h2 className="text-2xl font-bold mb-6 text-foreground">Dados Pessoais</h2>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="pesoAtual" className="font-semibold text-sm font-semibold">
                     Peso Atual (kg) *
@@ -305,7 +308,7 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="sexo" className="font-semibold text-sm font-semibold">
+                  <Label htmlFor="sexo" className="font-semibold text-sm">
                     Sexo *
                   </Label>
                   <select
@@ -319,9 +322,27 @@ export default function Home() {
                     <option value="feminino">Feminino</option>
                   </select>
                 </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="refeicoesDiarias" className="font-semibold text-sm">
+                    Refeições Diárias *
+                  </Label>
+                  <select
+                    id="refeicoesDiarias"
+                    name="refeicoesDiarias"
+                    value={formData.refeicoesDiarias}
+                    onChange={handleInputChange}
+                    className="input-wellness w-full"
+                  >
+                    <option value="3">3 Refeições</option>
+                    <option value="4">4 Refeições</option>
+                    <option value="5">5 Refeições</option>
+                    <option value="6">6 Refeições</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="flex gap-3 mt-8">
+              <div className="flex gap-3 mt-8 md:col-span-3">
                 <Button
                   onClick={calculateMacros}
                   disabled={isCalculating}
