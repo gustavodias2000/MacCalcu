@@ -39,6 +39,7 @@ export default function Home() {
     idade: '',
     sexo: 'masculino',
     refeicoesDiarias: '5',
+    preferenciaDietetica: 'normal',
   });
 
   const [results, setResults] = useState<CalculationResults | null>(null);
@@ -157,6 +158,7 @@ export default function Home() {
       gordura: macros.gordura,
       fibras: macros.fibras,
       refeicoesDiarias: refeicoes,
+      preferenciaDietetica: formData.preferenciaDietetica,
     });
   };
 
@@ -340,9 +342,28 @@ export default function Home() {
                     <option value="6">6 Refeições</option>
                   </select>
                 </div>
+
+                <div className="space-y-2 md:col-span-3">
+                  <Label htmlFor="preferenciaDietetica" className="font-semibold text-sm">
+                    Preferência Dietética
+                  </Label>
+                  <select
+                    id="preferenciaDietetica"
+                    name="preferenciaDietetica"
+                    value={formData.preferenciaDietetica}
+                    onChange={handleInputChange}
+                    className="input-wellness w-full"
+                  >
+                    <option value="normal">Normal</option>
+                    <option value="vegetariano">Vegetariano</option>
+                    <option value="vegano">Vegano</option>
+                    <option value="semGluten">Sem Glúten</option>
+                    <option value="lowCarb">Low-Carb</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="flex gap-3 mt-8 md:col-span-3">
+              <div className="flex gap-3 mt-8 md:col-span-3 w-full">
                 <Button
                   onClick={calculateMacros}
                   disabled={isCalculating}
@@ -351,6 +372,9 @@ export default function Home() {
                   {isCalculating ? 'Calculando...' : 'Calcular Macronutrientes'}
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground md:col-span-3">
+                * Campos obrigatórios | Preferência dietética adapta o cardápio automaticamente
+              </p>
             </Card>
           </TabsContent>
 
