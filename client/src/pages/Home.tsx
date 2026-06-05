@@ -10,6 +10,7 @@ import ResultsDisplay from '@/components/ResultsDisplay';
 import ChartsDisplay from '@/components/ChartsDisplay';
 import MealPlanDisplay from '@/components/MealPlanDisplay';
 import ProgressBar from '@/components/ProgressBar';
+import ProgressSimulator from '@/components/ProgressSimulator';
 import { usePDFExport } from '@/hooks/usePDFExport';
 import { toast } from 'sonner';
 
@@ -386,6 +387,11 @@ export default function Home() {
                 <ProgressBar
                   pesoAtual={parseFloat(formData.pesoAtual)}
                   pesoIdeal={parseFloat(formData.pesoIdeal)}
+                />
+                <ProgressSimulator
+                  pesoAtual={parseFloat(formData.pesoAtual)}
+                  pesoIdeal={parseFloat(formData.pesoIdeal)}
+                  calorias={results.calorias}
                 />
                 <ResultsDisplay results={results} />
                 <ChartsDisplay results={results} />
