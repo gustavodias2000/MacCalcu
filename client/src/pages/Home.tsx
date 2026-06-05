@@ -9,6 +9,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import ResultsDisplay from '@/components/ResultsDisplay';
 import ChartsDisplay from '@/components/ChartsDisplay';
 import MealPlanDisplay from '@/components/MealPlanDisplay';
+import MealPlanGenerator from '@/components/MealPlanGenerator';
 import ProgressBar from '@/components/ProgressBar';
 import ProgressSimulator from '@/components/ProgressSimulator';
 import { usePDFExport } from '@/hooks/usePDFExport';
@@ -42,6 +43,7 @@ export default function Home() {
     sexo: 'masculino',
     refeicoesDiarias: '5',
     preferenciaDietetica: 'normal',
+    estiloAlimentar: 'tradicional',
   });
 
   const [results, setResults] = useState<CalculationResults | null>(null);
@@ -161,6 +163,7 @@ export default function Home() {
       fibras: macros.fibras,
       refeicoesDiarias: refeicoes,
       preferenciaDietetica: formData.preferenciaDietetica,
+      estiloAlimentar: formData.estiloAlimentar,
     });
   };
 
@@ -345,7 +348,7 @@ export default function Home() {
                   </select>
                 </div>
 
-                <div className="space-y-2 md:col-span-3">
+                <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="preferenciaDietetica" className="font-semibold text-sm">
                     Preferência Dietética
                   </Label>
@@ -361,6 +364,25 @@ export default function Home() {
                     <option value="vegano">Vegano</option>
                     <option value="semGluten">Sem Glúten</option>
                     <option value="lowCarb">Low-Carb</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="estiloAlimentar" className="font-semibold text-sm">
+                    Estilo Alimentar
+                  </Label>
+                  <select
+                    id="estiloAlimentar"
+                    name="estiloAlimentar"
+                    value={formData.estiloAlimentar}
+                    onChange={handleInputChange}
+                    className="input-wellness w-full"
+                  >
+                    <option value="tradicional">Tradicional Brasileiro</option>
+                    <option value="baixoCarbo">Baixo Carboidrato</option>
+                    <option value="altaProteina">Alta Proteína</option>
+                    <option value="vegetariano">Vegetariano</option>
+                    <option value="figado">Foco em Gordura no Fígado</option>
                   </select>
                 </div>
               </div>
@@ -430,7 +452,18 @@ export default function Home() {
           {/* Meal Plan Tab */}
           <TabsContent value="cardapio" className="space-y-6">
             {mealPlan ? (
-              <MealPlanDisplay mealPlan={mealPlan} />
+              <>
+                <MealPlanGenerator
+                  calorias={mealPlan.calorias}
+                  proteina={mealPlan.proteina}
+                  carboidratos={mealPlan.carboidratos}
+                  gordura={mealPlan.gordura}
+                  fibras={mealPlan.fibras}
+                  refeicoesDiarias={mealPlan.refeicoesDiarias}
+                  estiloAlimentar={mealPlan.estiloAlimentar}
+                />
+                <MealPlanDisplay mealPlan={mealPlan} />
+              </>
             ) : (
               <Card className="wellness-card flex items-center justify-center min-h-96">
                 <div className="text-center">
