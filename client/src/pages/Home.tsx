@@ -9,6 +9,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import ResultsDisplay from '@/components/ResultsDisplay';
 import ChartsDisplay from '@/components/ChartsDisplay';
 import MealPlanDisplay from '@/components/MealPlanDisplay';
+import ProgressBar from '@/components/ProgressBar';
 import { usePDFExport } from '@/hooks/usePDFExport';
 import { toast } from 'sonner';
 
@@ -382,6 +383,10 @@ export default function Home() {
           <TabsContent value="results" className="space-y-6">
             {results ? (
               <>
+                <ProgressBar
+                  pesoAtual={parseFloat(formData.pesoAtual)}
+                  pesoIdeal={parseFloat(formData.pesoIdeal)}
+                />
                 <ResultsDisplay results={results} />
                 <ChartsDisplay results={results} />
 
