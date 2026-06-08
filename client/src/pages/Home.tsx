@@ -12,6 +12,7 @@ import MealPlanDisplay from '@/components/MealPlanDisplay';
 import MealPlanGenerator from '@/components/MealPlanGenerator';
 import ProgressBar from '@/components/ProgressBar';
 import ProgressSimulator from '@/components/ProgressSimulator';
+import ExerciseRecommendations from '@/components/ExerciseRecommendations';
 import { usePDFExport } from '@/hooks/usePDFExport';
 import { toast } from 'sonner';
 
@@ -417,6 +418,13 @@ export default function Home() {
                 />
                 <ResultsDisplay results={results} />
                 <ChartsDisplay results={results} />
+                <ExerciseRecommendations
+                  pesoAtual={parseFloat(formData.pesoAtual)}
+                  pesoIdeal={parseFloat(formData.pesoIdeal)}
+                  calorias={results.calorias}
+                  deficitCaloricoPercentual={(parseFloat(formData.pesoAtual) - parseFloat(formData.pesoIdeal)) / parseFloat(formData.pesoAtual) * 100}
+                  sexo={formData.sexo as 'masculino' | 'feminino'}
+                />
 
                 <div className="flex gap-3 flex-wrap">
                   <Button
