@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ShoppingCart, UtensilsCrossed, Download } from 'lucide-react';
+import { ShoppingCart, UtensilsCrossed, Download, BookOpen } from 'lucide-react';
+import RecipeModal, { receitasPorEstilo } from './RecipeModal';
 
 /**
  * MEAL PLAN GENERATOR COMPONENT
@@ -25,15 +26,6 @@ interface Ingrediente {
   quantidade: number;
   unidade: string;
   categoria: string;
-}
-
-interface Cardapio {
-  dia: string;
-  refeicoes: {
-    nome: string;
-    itens: string[];
-    calorias: number;
-  }[];
 }
 
 // Banco de dados de cardápios por estilo alimentar
@@ -214,7 +206,8 @@ export default function MealPlanGenerator({
   refeicoesDiarias,
   estiloAlimentar,
 }: MealPlanGeneratorProps) {
-  const [mostrarLista, setMostrarLista] = useState(false);
+  const [receitaSelecionada, setReceitaSelecionada] = useState<any>(null);
+  const [modalAberto, setModalAberto] = useState(false);
 
   const cardapioSelecionado =
     cardapiosPorEstilo[estiloAlimentar as keyof typeof cardapiosPorEstilo] ||
@@ -244,6 +237,15 @@ export default function MealPlanGenerator({
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+  };
+
+  const handleReceitaClick = (nomeRefeicao: string) => {
+    const receitasDoEstilo = receitasPorEstilo[estiloAlimentar as keyof typeof receitasPorEstilo] || receitasPorEstilo.tradicional;
+    const receita = receitasDoEstilo[nomeRefeicao];
+    if (receita) {
+      setReceitaSelecionada(receita);
+      setModalAberto(true);
+    }
   };
 
   return (
@@ -283,7 +285,7 @@ export default function MealPlanGenerator({
                 return (
                   <Card key={tipo} className="p-4 bg-secondary border-border">
                     <h3 className="font-bold text-foreground mb-3">{nomeRefeicao[tipo]}</h3>
-                    <ul className="space-y-2">
+                    <ul className="space-y-2 mb-4">
                       {(itens as string[]).map((item, idx) => (
                         <li key={idx} className="flex items-center gap-2 text-sm text-foreground">
                           <span className="w-1.5 h-1.5 rounded-full bg-primary" />
@@ -291,6 +293,17 @@ export default function MealPlanGenerator({
                         </li>
                       ))}
                     </ul>
+                    {(itens as string[]).length > 0 && (
+                      <Button
+                        onClick={() => handleReceitaClick((itens as string[])[0])}
+                        variant="outline"
+                        size="sm"
+                        className="w-full gap-2"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        Ver Receita
+                      </Button>
+                    )}
                   </Card>
                 );
               })}
@@ -335,6 +348,8 @@ export default function MealPlanGenerator({
           </TabsContent>
         </Tabs>
       </Card>
+
+      <RecipeModal isOpen={modalAberto} onClose={() => setModalAberto(false)} receita={receitaSelecionada} />
     </div>
   );
 }
