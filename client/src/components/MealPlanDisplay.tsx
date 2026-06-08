@@ -1,7 +1,9 @@
 import { Card } from '@/components/ui/card';
-import { Coffee, Sun, Moon, Apple, Utensils, Share2 } from 'lucide-react';
+import { useState } from 'react';
+import { Coffee, Sun, Moon, Apple, Utensils, Share2, Edit2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import FoodSubstitutionModal from './FoodSubstitutionModal';
 
 /**
  * MEAL PLAN DISPLAY COMPONENT
@@ -132,7 +134,9 @@ const generateMealsForQuantity = (quantity: number, mealPlan: MealPlanProps['mea
 export default function MealPlanDisplay({ mealPlan }: MealPlanProps) {
   const refeicoesDiarias = mealPlan.refeicoesDiarias || 6;
   const preferenciaDietetica = mealPlan.preferenciaDietetica || 'normal';
-  const meals = generateMealsForQuantity(refeicoesDiarias, mealPlan);
+  const [meals, setMeals] = useState<Meal[]>(generateMealsForQuantity(refeicoesDiarias, mealPlan));
+  const [substitutionModalOpen, setSubstitutionModalOpen] = useState(false);
+  const [selectedFood, setSelectedFood] = useState<{ alimento: string; categoria: string } | null>(null);
 
   const getDietLabel = () => {
     const labels: Record<string, string> = {
@@ -163,6 +167,19 @@ export default function MealPlanDisplay({ mealPlan }: MealPlanProps) {
     const text = `Meu Plano Nutricional Personalizado\n\nMacronutrientes Diários:\nCalorias: ${mealPlan.calorias} kcal\nProteína: ${Math.round(mealPlan.proteina)}g\nCarboidratos: ${Math.round(mealPlan.carboidratos)}g\nGordura: ${Math.round(mealPlan.gordura)}g\nFibras: ${Math.round(mealPlan.fibras)}g\n\nConfiguração:\nRefeições: ${refeicoesDiarias}\nPreferência: ${getDietLabel()}`;
     navigator.clipboard.writeText(text);
     toast.success('Copiado para a área de transferência!');
+  };
+
+  const handleSubstituteFood = (novoAlimento: string, categoria: string) => {
+    if (selectedFood) {
+      const updatedMeals = meals.map((meal) => ({
+        ...meal,
+        items: meal.items.map((item) =>
+          item.includes(selectedFood.alimento) ? item.replace(selectedFood.alimento, novoAlimento) : item
+        ),
+      }));
+      setMeals(updatedMeals);
+      toast.success(`${selectedFood.alimento} substituído por ${novoAlimento}!`);
+    }
   };
 
   return (
@@ -253,9 +270,22 @@ export default function MealPlanDisplay({ mealPlan }: MealPlanProps) {
             <div className="mb-4 pl-16">
               <ul className="space-y-2">
                 {meal.items.map((item, itemIndex) => (
-                  <li key={itemIndex} className="flex items-center gap-2 text-sm text-foreground">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    {item}
+                  <li key={itemIndex} className="flex items-center justify-between gap-2 text-sm text-foreground group">
+                    <span className="flex items-center gap-2 flex-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                      {item}
+                    </span>
+                    <Button
+                      onClick={() => {
+                        setSelectedFood({ alimento: item, categoria: 'proteinas' });
+                        setSubstitutionModalOpen(true);
+                      }}
+                      variant="ghost"
+                      size="sm"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Edit2 className="w-3 h-3" />
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -289,9 +319,20 @@ export default function MealPlanDisplay({ mealPlan }: MealPlanProps) {
           <li>• Consulte um nutricionista para orientação personalizada</li>
           <li>• Mantenha consistência e combine com exercícios físicos</li>
           <li>• Alimentos integrais são preferíveis aos refinados</li>
-          <li>• Você pode substituir alimentos por equivalentes nutricionais</li>
+          <li>• Passe o mouse sobre os alimentos para substituir por equivalentes nutricionais</li>
         </ul>
       </Card>
+
+      {/* Food Substitution Modal */}
+      {selectedFood && (
+        <FoodSubstitutionModal
+          isOpen={substitutionModalOpen}
+          onClose={() => setSubstitutionModalOpen(false)}
+          alimentoAtual={selectedFood.alimento}
+          categoria={selectedFood.categoria}
+          onSubstitute={handleSubstituteFood}
+        />
+      )}
     </div>
   );
 }
