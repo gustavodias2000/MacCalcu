@@ -50,6 +50,7 @@ export default function Home() {
   const [results, setResults] = useState<CalculationResults | null>(null);
   const [mealPlan, setMealPlan] = useState<any>(null);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [activeTab, setActiveTab] = useState('calculator');
   const { generatePDF } = usePDFExport();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -144,7 +145,13 @@ export default function Home() {
       // Gerar cardápio automático
       generateMealPlan(newResults);
 
+      // Navegar automaticamente para aba Resultados
+      setActiveTab('results');
+
       toast.success('Cálculos realizados com sucesso!');
+      
+      // Scroll para o topo
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       toast.error('Erro ao calcular macronutrientes');
       console.error(error);
@@ -232,7 +239,7 @@ export default function Home() {
         </section>
 
         {/* Tabs Layout */}
-        <Tabs defaultValue="calculator" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-8 bg-secondary rounded-full p-1">
             <TabsTrigger value="calculator" className="rounded-full">
               Calculadora
