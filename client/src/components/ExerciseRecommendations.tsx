@@ -1,16 +1,19 @@
+import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
 import { Activity, Zap, Heart, TrendingDown } from 'lucide-react';
 
 /**
  * EXERCISE RECOMMENDATIONS COMPONENT
  * Design: Wellness Organic Modern
- * Recomendações de exercícios personalizadas baseadas em peso, objetivo e déficit calórico
+ * Recomendações de exercícios personalizadas baseadas em peso, objetivo, idade e déficit calórico
  */
 
 interface ExerciseRecommendationsProps {
   pesoAtual: number;
   pesoIdeal: number;
+  idade: number;
   calorias: number;
   deficitCaloricoPercentual: number;
   sexo: 'masculino' | 'feminino';
@@ -18,8 +21,8 @@ interface ExerciseRecommendationsProps {
 
 interface Exercicio {
   nome: string;
-  duracao: number; // minutos
-  calorias: number; // por sessão
+  duracao: number;
+  calorias: number;
   intensidade: 'baixa' | 'media' | 'alta';
   descricao: string;
   beneficios: string[];
@@ -309,23 +312,54 @@ const exerciciosPorCategoria: CategoriaExercicio[] = [
 export default function ExerciseRecommendations({
   pesoAtual,
   pesoIdeal,
+  idade,
   calorias,
   deficitCaloricoPercentual,
   sexo,
 }: ExerciseRecommendationsProps) {
+  const [filtroIntensidade, setFiltroIntensidade] = React.useState<'leve' | 'medio' | 'hard' | 'auto'>('auto');
+
   // Calcular peso a perder
   const pesoPorPerder = pesoAtual - pesoIdeal;
   const percentualPerder = (pesoPorPerder / pesoAtual) * 100;
 
-  // Determinar intensidade recomendada baseada no déficit calórico
+  // Determinar intensidade recomendada baseada no déficit calórico, idade e peso
   const getIntensidadeRecomendada = () => {
-    if (deficitCaloricoPercentual >= 25) {
-      return 'alta'; // Déficit alto: HIIT + Cardio
-    } else if (deficitCaloricoPercentual >= 15) {
-      return 'media'; // Déficit médio: Cardio + Musculação
-    } else {
-      return 'baixa'; // Déficit baixo: Musculação + Flexibilidade
+    // Se o usuário selecionou uma intensidade específica, usar essa
+    if (filtroIntensidade !== 'auto') {
+      if (filtroIntensidade === 'leve') return 'baixa';
+      if (filtroIntensidade === 'medio') return 'media';
+      if (filtroIntensidade === 'hard') return 'alta';
     }
+
+    // Lógica automática: considerar idade, peso e déficit calórico
+    let intensidade = 'media';
+
+    // Ajustar por idade
+    if (idade > 50) {
+      intensidade = 'baixa'; // Pessoas mais velhas: intensidade menor
+    } else if (idade < 25) {
+      intensidade = 'alta'; // Pessoas mais jovens: podem fazer mais intenso
+    }
+
+    // Ajustar por peso
+    if (pesoAtual > 100) {
+      // Pessoas com peso alto: começar com intensidade menor
+      if (intensidade === 'alta') intensidade = 'media';
+      if (intensidade === 'media') intensidade = 'baixa';
+    }
+
+    // Ajustar por déficit calórico
+    if (deficitCaloricoPercentual >= 25) {
+      // Déficit alto: pode fazer mais intenso
+      if (intensidade === 'baixa') intensidade = 'media';
+      if (intensidade === 'media') intensidade = 'alta';
+    } else if (deficitCaloricoPercentual < 10) {
+      // Déficit baixo: manter ou reduzir
+      if (intensidade === 'alta') intensidade = 'media';
+    }
+
+    return intensidade;
   };
 
   const intensidadeRecomendada = getIntensidadeRecomendada();
@@ -373,19 +407,19 @@ export default function ExerciseRecommendations({
   const caloriasQueimadas = calcularCaloriasQueimadas();
 
   const getIntensidadeLabel = () => {
-    if (intensidadeRecomendada === 'alta') return 'Alta Intensidade';
-    if (intensidadeRecomendada === 'media') return 'Intensidade Moderada';
-    return 'Baixa Intensidade';
+    if (intensidadeRecomendada === 'alta') return 'Alta Intensidade (Hard)';
+    if (intensidadeRecomendada === 'media') return 'Intensidade Moderada (Médio)';
+    return 'Baixa Intensidade (Leve)';
   };
 
   const getIntensidadeDescricao = () => {
     if (intensidadeRecomendada === 'alta') {
-      return 'Seu déficit calórico é alto. Recomenda-se treino intenso com HIIT e cardio para máxima queima de calorias.';
+      return 'Seu perfil recomenda treino intenso com HIIT e cardio para máxima queima de calorias.';
     }
     if (intensidadeRecomendada === 'media') {
-      return 'Seu déficit calórico é moderado. Recomenda-se combinar cardio com musculação para resultados equilibrados.';
+      return 'Seu perfil recomenda combinar cardio com musculação para resultados equilibrados.';
     }
-    return 'Seu déficit calórico é baixo. Recomenda-se focar em musculação para preservar massa muscular.';
+    return 'Seu perfil recomenda focar em musculação para preservar massa muscular.';
   };
 
   return (
@@ -415,13 +449,53 @@ export default function ExerciseRecommendations({
           </div>
         </div>
 
-        {/* Recomendação */}
-        <div className="p-4 bg-secondary rounded-lg border border-border">
-          <h3 className="font-bold text-foreground mb-2 flex items-center gap-2">
-            <Activity className="w-5 h-5 text-primary" />
-            {getIntensidadeLabel()}
-          </h3>
-          <p className="text-sm text-foreground">{getIntensidadeDescricao()}</p>
+        {/* Filtro de Intensidade */}
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold text-foreground mb-3">Escolha o Nível de Intensidade:</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => setFiltroIntensidade('auto')}
+                variant={filtroIntensidade === 'auto' ? 'default' : 'outline'}
+                className="rounded-full"
+              >
+                🤖 Automático
+              </Button>
+              <Button
+                onClick={() => setFiltroIntensidade('leve')}
+                variant={filtroIntensidade === 'leve' ? 'default' : 'outline'}
+                className="rounded-full bg-green-100 text-green-700 hover:bg-green-200 border-green-300"
+              >
+                🟢 Leve
+              </Button>
+              <Button
+                onClick={() => setFiltroIntensidade('medio')}
+                variant={filtroIntensidade === 'medio' ? 'default' : 'outline'}
+                className="rounded-full bg-orange-100 text-orange-700 hover:bg-orange-200 border-orange-300"
+              >
+                🟡 Médio
+              </Button>
+              <Button
+                onClick={() => setFiltroIntensidade('hard')}
+                variant={filtroIntensidade === 'hard' ? 'default' : 'outline'}
+                className="rounded-full bg-red-100 text-red-700 hover:bg-red-200 border-red-300"
+              >
+                🔴 Hard
+              </Button>
+            </div>
+          </div>
+
+          {/* Recomendação */}
+          <div className="p-4 bg-secondary rounded-lg border border-border">
+            <h3 className="font-bold text-foreground mb-2 flex items-center gap-2">
+              <Activity className="w-5 h-5 text-primary" />
+              {getIntensidadeLabel()}
+            </h3>
+            <p className="text-sm text-foreground">{getIntensidadeDescricao()}</p>
+            <p className="text-xs text-muted-foreground mt-2">
+              👤 Idade: {idade} anos | 📊 Peso: {pesoAtual.toFixed(1)} kg
+            </p>
+          </div>
         </div>
       </Card>
 

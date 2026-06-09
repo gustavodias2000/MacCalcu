@@ -421,6 +421,7 @@ export default function Home() {
                 <ExerciseRecommendations
                   pesoAtual={parseFloat(formData.pesoAtual)}
                   pesoIdeal={parseFloat(formData.pesoIdeal)}
+                  idade={parseInt(formData.idade)}
                   calorias={results.calorias}
                   deficitCaloricoPercentual={(parseFloat(formData.pesoAtual) - parseFloat(formData.pesoIdeal)) / parseFloat(formData.pesoAtual) * 100}
                   sexo={formData.sexo as 'masculino' | 'feminino'}
