@@ -423,7 +423,11 @@ export default function Home() {
                   pesoIdeal={parseFloat(formData.pesoIdeal)}
                   calorias={results.calorias}
                 />
-                <ResultsDisplay results={results} />
+                <ResultsDisplay 
+                  results={results}
+                  pesoAtual={parseFloat(formData.pesoAtual)}
+                  altura={parseFloat(formData.altura)}
+                />
                 <ChartsDisplay results={results} />
                 <ExerciseRecommendations
                   pesoAtual={parseFloat(formData.pesoAtual)}
