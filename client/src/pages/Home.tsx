@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,8 @@ import ProgressBar from '@/components/ProgressBar';
 import ProgressSimulator from '@/components/ProgressSimulator';
 import ExerciseRecommendations from '@/components/ExerciseRecommendations';
 import { usePDFExport } from '@/hooks/usePDFExport';
+import { useCalculationHistory } from '@/hooks/useCalculationHistory';
+import CalculationHistory from '@/components/CalculationHistory';
 import { toast } from 'sonner';
 
 /**
@@ -52,6 +54,7 @@ export default function Home() {
   const [isCalculating, setIsCalculating] = useState(false);
   const [activeTab, setActiveTab] = useState('calculator');
   const { generatePDF } = usePDFExport();
+  const { addToHistory } = useCalculationHistory();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -61,67 +64,47 @@ export default function Home() {
     }));
   };
 
-  const validateForm = (): boolean => {
-    if (!formData.pesoAtual || !formData.pesoIdeal || !formData.altura || !formData.idade) {
-      toast.error('Por favor, preencha todos os campos');
-      return false;
-    }
-
-    const peso = parseFloat(formData.pesoAtual);
-    const pesoIdeal = parseFloat(formData.pesoIdeal);
-    const altura = parseFloat(formData.altura);
-    const idade = parseFloat(formData.idade);
-
-    if (peso <= 0 || pesoIdeal <= 0 || altura <= 0 || idade <= 0) {
-      toast.error('Os valores devem ser maiores que zero');
-      return false;
-    }
-
-    if (altura < 50 || altura > 250) {
-      toast.error('Altura deve estar entre 50cm e 250cm');
-      return false;
-    }
-
-    if (idade < 10 || idade > 120) {
-      toast.error('Idade deve estar entre 10 e 120 anos');
-      return false;
-    }
-
-    return true;
-  };
-
-  const calculateMacros = () => {
-    if (!validateForm()) return;
-
-    setIsCalculating(true);
-
+  const calculateMacros = async () => {
     try {
+      setIsCalculating(true);
+
+      // Validação
+      if (!formData.pesoAtual || !formData.pesoIdeal || !formData.altura || !formData.idade) {
+        toast.error('Por favor, preencha todos os campos obrigatórios');
+        return;
+      }
+
       const pesoAtual = parseFloat(formData.pesoAtual);
       const pesoIdeal = parseFloat(formData.pesoIdeal);
-      const altura = parseFloat(formData.altura) / 100; // Converter para metros
-      const idade = parseFloat(formData.idade);
+      const altura = parseFloat(formData.altura);
 
-      // 1. Calorias para Emagrecimento
-      const calorias = pesoAtual * 20;
+      if (pesoAtual <= 0 || pesoIdeal <= 0 || altura <= 0) {
+        toast.error('Os valores devem ser maiores que zero');
+        return;
+      }
 
-      // 2. Proteína
+      // Cálculo de Calorias
+      const calorias = Math.round(pesoAtual * 20);
+
+      // Cálculo de Proteína
       const proteina = pesoIdeal * 1.8;
 
-      // 3. Gordura
+      // Cálculo de Gordura
       const gordura = pesoAtual * 0.7;
 
-      // 4. Fibras
+      // Cálculo de Fibras
       const fibras = (calorias / 1000) * 14;
 
-      // 5. Carboidratos
-      const caloriasDaProteina = proteina * 4;
-      const caloriasDaGordura = gordura * 9;
-      const carboidratos = (calorias - caloriasDaProteina - caloriasDaGordura) / 4;
+      // Cálculo de Carboidratos
+      const caloriasProteina = proteina * 4;
+      const caloriaGordura = gordura * 9;
+      const carboidratos = (calorias - caloriasProteina - caloriaGordura) / 4;
 
-      // 6. IMC
-      const imcAtual = pesoAtual / (altura * altura);
+      // Cálculo de IMC
+      const alturaMetros = altura / 100;
+      const imcAtual = pesoAtual / (alturaMetros * alturaMetros);
 
-      // 7. Classificação do IMC
+      // Classificação IMC
       let classificacaoIMC = '';
       if (imcAtual < 18.5) classificacaoIMC = 'Magreza';
       else if (imcAtual < 25) classificacaoIMC = 'Normal';
@@ -131,7 +114,7 @@ export default function Home() {
       else classificacaoIMC = 'Obesidade Grau III';
 
       const newResults: CalculationResults = {
-        calorias: Math.round(calorias),
+        calorias,
         proteina: Math.round(proteina * 10) / 10,
         gordura: Math.round(gordura * 10) / 10,
         carboidratos: Math.round(carboidratos * 10) / 10,
@@ -142,15 +125,29 @@ export default function Home() {
 
       setResults(newResults);
 
-      // Gerar cardápio automático
+      addToHistory({
+        pesoAtual: parseFloat(formData.pesoAtual),
+        pesoIdeal: parseFloat(formData.pesoIdeal),
+        altura: parseFloat(formData.altura),
+        idade: parseFloat(formData.idade),
+        sexo: formData.sexo,
+        imc: newResults.imcAtual,
+        classificacaoIMC: newResults.classificacaoIMC,
+        calorias: newResults.calorias,
+        proteina: newResults.proteina,
+        gordura: newResults.gordura,
+        carboidratos: newResults.carboidratos,
+        fibras: newResults.fibras,
+        preferenciaDietetica: formData.preferenciaDietetica,
+        estiloAlimentar: formData.estiloAlimentar,
+      });
+
       generateMealPlan(newResults);
 
-      // Navegar automaticamente para aba Resultados
       setActiveTab('results');
 
       toast.success('Cálculos realizados com sucesso!');
       
-      // Scroll para o topo
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       toast.error('Erro ao calcular macronutrientes');
@@ -160,42 +157,53 @@ export default function Home() {
     }
   };
 
-  const generateMealPlan = (macros: CalculationResults) => {
-    // Implementação do cardápio será feita no componente MealPlanDisplay
-    const refeicoes = parseInt(formData.refeicoesDiarias);
-    setMealPlan({
-      calorias: macros.calorias,
-      proteina: macros.proteina,
-      carboidratos: macros.carboidratos,
-      gordura: macros.gordura,
-      fibras: macros.fibras,
-      refeicoesDiarias: refeicoes,
-      preferenciaDietetica: formData.preferenciaDietetica,
+  const generateMealPlan = (calculatedResults: CalculationResults) => {
+    const mealPlanData = {
+      calorias: calculatedResults.calorias,
+      proteina: calculatedResults.proteina,
+      carboidratos: calculatedResults.carboidratos,
+      gordura: calculatedResults.gordura,
+      fibras: calculatedResults.fibras,
+      refeicoesDiarias: parseInt(formData.refeicoesDiarias),
       estiloAlimentar: formData.estiloAlimentar,
-    });
+      preferenciaDietetica: formData.preferenciaDietetica,
+    };
+    setMealPlan(mealPlanData);
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!results) {
       toast.error('Nenhum resultado para exportar');
       return;
     }
-    generatePDF(formData, results, mealPlan);
-    toast.success('PDF gerado com sucesso!');
+
+    try {
+      await generatePDF(
+        {
+          pesoAtual: formData.pesoAtual,
+          pesoIdeal: formData.pesoIdeal,
+          altura: formData.altura,
+          idade: formData.idade,
+          sexo: formData.sexo,
+        },
+        results,
+        mealPlan
+      );
+      toast.success('PDF exportado com sucesso!');
+    } catch (error) {
+      toast.error('Erro ao exportar PDF');
+      console.error(error);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border">
-        <div className="container flex items-center justify-between py-4">
+      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex items-center justify-between h-16">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-orange-500 flex items-center justify-center">
-              <span className="text-white font-bold text-lg">💪</span>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold">
+              🥗
             </div>
             <div>
               <h1 className="text-xl font-bold text-foreground">MacroCalc</h1>
@@ -203,44 +211,37 @@ export default function Home() {
             </div>
           </div>
 
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={toggleTheme}
-            className="p-2 rounded-full hover:bg-secondary transition-colors"
-            aria-label="Toggle theme"
+            className="rounded-full"
           >
             {theme === 'dark' ? (
-              <Sun className="w-5 h-5 text-yellow-500" />
+              <Sun className="w-5 h-5" />
             ) : (
-              <Moon className="w-5 h-5 text-slate-700" />
+              <Moon className="w-5 h-5" />
             )}
-          </button>
+          </Button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container py-8 space-y-8">
+      <main className="flex-1 container py-8 md:py-12">
         {/* Hero Section */}
-        <section className="relative rounded-3xl overflow-hidden mb-12">
-          <img
-            src="https://d2xsxph8kpxj0f.cloudfront.net/310519663204426532/kFfBj5XacjkrTdNXceYPso/hero-wellness-AJeGu6mQXfa4fQTddsmAQd.webp"
-            alt="Wellness Hero"
-            className="w-full h-64 md:h-80 object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/40 to-transparent flex items-center">
-            <div className="pl-6 md:pl-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-2">
-                Seu Plano Nutricional Personalizado
-              </h2>
-              <p className="text-white/90 text-sm md:text-base max-w-md">
-                Calcule suas calorias e macronutrientes de forma precisa e receba um cardápio automático
-              </p>
-            </div>
+        <section className="mb-12">
+          <div className="rounded-2xl overflow-hidden bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20 p-8 md:p-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Seu Plano Nutricional Personalizado
+            </h2>
+            <p className="text-white/90 text-sm md:text-base max-w-md">
+              Calcule suas calorias e macronutrientes de forma precisa e receba um cardápio automático
+            </p>
           </div>
         </section>
 
         {/* Tabs Layout */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8 bg-secondary rounded-full p-1">
+          <TabsList className="grid w-full grid-cols-4 mb-8 bg-secondary rounded-full p-1">
             <TabsTrigger value="calculator" className="rounded-full">
               Calculadora
             </TabsTrigger>
@@ -249,6 +250,9 @@ export default function Home() {
             </TabsTrigger>
             <TabsTrigger value="cardapio" className="rounded-full">
               Cardápio
+            </TabsTrigger>
+            <TabsTrigger value="historico" className="rounded-full">
+              Histórico
             </TabsTrigger>
           </TabsList>
 
@@ -275,7 +279,7 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="pesoIdeal" className="font-semibold text-sm font-semibold">
+                  <Label htmlFor="pesoIdeal" className="font-semibold text-sm">
                     Peso Ideal (kg) *
                   </Label>
                   <Input
@@ -291,14 +295,14 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="altura" className="font-semibold text-sm font-semibold">
+                  <Label htmlFor="altura" className="font-semibold text-sm">
                     Altura (cm) *
                   </Label>
                   <Input
                     id="altura"
                     name="altura"
                     type="number"
-                    step="0.1"
+                    step="1"
                     placeholder="Ex: 175"
                     value={formData.altura}
                     onChange={handleInputChange}
@@ -307,7 +311,7 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="idade" className="font-semibold text-sm font-semibold">
+                  <Label htmlFor="idade" className="font-semibold text-sm">
                     Idade (anos) *
                   </Label>
                   <Input
@@ -356,9 +360,9 @@ export default function Home() {
                   </select>
                 </div>
 
-                <div className="space-y-2 md:col-span-2">
+                <div className="space-y-2">
                   <Label htmlFor="preferenciaDietetica" className="font-semibold text-sm">
-                    Preferência Dietética
+                    Preferência Dietética *
                   </Label>
                   <select
                     id="preferenciaDietetica"
@@ -370,14 +374,14 @@ export default function Home() {
                     <option value="normal">Normal</option>
                     <option value="vegetariano">Vegetariano</option>
                     <option value="vegano">Vegano</option>
-                    <option value="semGluten">Sem Glúten</option>
-                    <option value="lowCarb">Low-Carb</option>
+                    <option value="semgluten">Sem Glúten</option>
+                    <option value="lowcarb">Low-Carb</option>
                   </select>
                 </div>
 
-                <div className="space-y-2 md:col-span-2">
+                <div className="space-y-2">
                   <Label htmlFor="estiloAlimentar" className="font-semibold text-sm">
-                    Estilo Alimentar
+                    Estilo Alimentar *
                   </Label>
                   <select
                     id="estiloAlimentar"
@@ -387,8 +391,8 @@ export default function Home() {
                     className="input-wellness w-full"
                   >
                     <option value="tradicional">Tradicional Brasileiro</option>
-                    <option value="baixoCarbo">Baixo Carboidrato</option>
-                    <option value="altaProteina">Alta Proteína</option>
+                    <option value="lowcarb">Baixo Carboidrato</option>
+                    <option value="altoprotein">Alta Proteína</option>
                     <option value="vegetariano">Vegetariano</option>
                     <option value="figado">Foco em Gordura no Fígado</option>
                   </select>
@@ -441,16 +445,14 @@ export default function Home() {
                 <div className="flex gap-3 flex-wrap">
                   <Button
                     onClick={handleExportPDF}
-                    variant="outline"
-                    className="gap-2 rounded-full"
+                    className="btn-wellness"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-4 h-4 mr-2" />
                     Exportar PDF
                   </Button>
                   <Button
-                    onClick={handlePrint}
+                    onClick={() => window.print()}
                     variant="outline"
-                    className="gap-2 rounded-full"
                   >
                     <Printer className="w-4 h-4" />
                     Imprimir
@@ -494,6 +496,26 @@ export default function Home() {
                 </div>
               </Card>
             )}
+          </TabsContent>
+
+          {/* History Tab */}
+          <TabsContent value="historico" className="space-y-6">
+            <CalculationHistory
+              onSelectHistory={(item) => {
+                setFormData(prev => ({
+                  ...prev,
+                  pesoAtual: item.pesoAtual.toString(),
+                  pesoIdeal: item.pesoIdeal.toString(),
+                  altura: item.altura.toString(),
+                  idade: item.idade.toString(),
+                  sexo: item.sexo,
+                  preferenciaDietetica: item.preferenciaDietetica,
+                  estiloAlimentar: item.estiloAlimentar,
+                }));
+                setActiveTab('results');
+                toast.info('Cálculo carregado do histórico');
+              }}
+            />
           </TabsContent>
         </Tabs>
       </main>
