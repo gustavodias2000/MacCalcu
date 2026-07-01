@@ -17,6 +17,14 @@ import { usePDFExport } from '@/hooks/usePDFExport';
 import { useCalculationHistory } from '@/hooks/useCalculationHistory';
 import CalculationHistory from '@/components/CalculationHistory';
 import { toast } from 'sonner';
+import {
+  calculateMacros,
+  ACTIVITY_LABELS,
+  type CalculationResults,
+  type NivelAtividade,
+  type Sexo,
+} from '@/lib/macroCalculations';
+import type { MealPlanData } from '@/lib/mealPlanTypes';
 
 /**
  * HOME PAGE - Calculadora de Emagrecimento e Macronutrientes
@@ -26,16 +34,6 @@ import { toast } from 'sonner';
  * - Animações: Suaves e fluidas
  */
 
-interface CalculationResults {
-  calorias: number;
-  proteina: number;
-  gordura: number;
-  carboidratos: number;
-  fibras: number;
-  imcAtual: number;
-  classificacaoIMC: string;
-}
-
 export default function Home() {
   const { theme, toggleTheme } = useTheme();
   const [formData, setFormData] = useState({
@@ -44,13 +42,14 @@ export default function Home() {
     altura: '',
     idade: '',
     sexo: 'masculino',
+    nivelAtividade: 'moderado',
     refeicoesDiarias: '5',
     preferenciaDietetica: 'normal',
     estiloAlimentar: 'tradicional',
   });
 
   const [results, setResults] = useState<CalculationResults | null>(null);
-  const [mealPlan, setMealPlan] = useState<any>(null);
+  const [mealPlan, setMealPlan] = useState<MealPlanData | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [activeTab, setActiveTab] = useState('calculator');
   const { generatePDF } = usePDFExport();
@@ -64,7 +63,7 @@ export default function Home() {
     }));
   };
 
-  const calculateMacros = async () => {
+  const handleCalculateMacros = async () => {
     try {
       setIsCalculating(true);
 
@@ -77,51 +76,22 @@ export default function Home() {
       const pesoAtual = parseFloat(formData.pesoAtual);
       const pesoIdeal = parseFloat(formData.pesoIdeal);
       const altura = parseFloat(formData.altura);
+      const idade = parseFloat(formData.idade);
 
-      if (pesoAtual <= 0 || pesoIdeal <= 0 || altura <= 0) {
+      if (pesoAtual <= 0 || pesoIdeal <= 0 || altura <= 0 || idade <= 0) {
         toast.error('Os valores devem ser maiores que zero');
         return;
       }
 
-      // Cálculo de Calorias
-      const calorias = Math.round(pesoAtual * 20);
-
-      // Cálculo de Proteína
-      const proteina = pesoIdeal * 1.8;
-
-      // Cálculo de Gordura
-      const gordura = pesoAtual * 0.7;
-
-      // Cálculo de Fibras
-      const fibras = (calorias / 1000) * 14;
-
-      // Cálculo de Carboidratos
-      const caloriasProteina = proteina * 4;
-      const caloriaGordura = gordura * 9;
-      const carboidratos = (calorias - caloriasProteina - caloriaGordura) / 4;
-
-      // Cálculo de IMC
-      const alturaMetros = altura / 100;
-      const imcAtual = pesoAtual / (alturaMetros * alturaMetros);
-
-      // Classificação IMC
-      let classificacaoIMC = '';
-      if (imcAtual < 18.5) classificacaoIMC = 'Magreza';
-      else if (imcAtual < 25) classificacaoIMC = 'Normal';
-      else if (imcAtual < 30) classificacaoIMC = 'Sobrepeso';
-      else if (imcAtual < 35) classificacaoIMC = 'Obesidade Grau I';
-      else if (imcAtual < 40) classificacaoIMC = 'Obesidade Grau II';
-      else classificacaoIMC = 'Obesidade Grau III';
-
-      const newResults: CalculationResults = {
-        calorias,
-        proteina: Math.round(proteina * 10) / 10,
-        gordura: Math.round(gordura * 10) / 10,
-        carboidratos: Math.round(carboidratos * 10) / 10,
-        fibras: Math.round(fibras * 10) / 10,
-        imcAtual: Math.round(imcAtual * 10) / 10,
-        classificacaoIMC,
-      };
+      // Cálculo de calorias e macronutrientes via TMB (Mifflin-St Jeor) + fator de atividade
+      const newResults: CalculationResults = calculateMacros({
+        pesoAtual,
+        pesoIdeal,
+        altura,
+        idade,
+        sexo: formData.sexo as Sexo,
+        nivelAtividade: formData.nivelAtividade as NivelAtividade,
+      });
 
       setResults(newResults);
 
@@ -343,6 +313,25 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2">
+                  <Label htmlFor="nivelAtividade" className="font-semibold text-sm">
+                    Nível de Atividade Física *
+                  </Label>
+                  <select
+                    id="nivelAtividade"
+                    name="nivelAtividade"
+                    value={formData.nivelAtividade}
+                    onChange={handleInputChange}
+                    className="input-wellness w-full"
+                  >
+                    {Object.entries(ACTIVITY_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="refeicoesDiarias" className="font-semibold text-sm">
                     Refeições Diárias *
                   </Label>
@@ -396,12 +385,19 @@ export default function Home() {
                     <option value="vegetariano">Vegetariano</option>
                     <option value="figado">Foco em Gordura no Fígado</option>
                   </select>
+                  {formData.estiloAlimentar === 'figado' && (
+                    <p className="text-xs text-muted-foreground">
+                      Esteatose hepática é uma condição médica. Este cardápio é apenas uma
+                      sugestão geral de alimentação — consulte um médico ou nutricionista
+                      antes de seguir qualquer plano voltado a essa condição.
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="flex gap-3 mt-8 md:col-span-3 w-full">
                 <Button
-                  onClick={calculateMacros}
+                  onClick={handleCalculateMacros}
                   disabled={isCalculating}
                   className="btn-wellness flex-1"
                 >
@@ -522,8 +518,12 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-border mt-16 py-8 bg-card/50">
-        <div className="container text-center text-sm text-muted-foreground">
+        <div className="container text-center text-sm text-muted-foreground space-y-2">
           <p>MacroCalc © 2026 - Seu guia nutricional personalizado</p>
+          <p className="text-xs max-w-2xl mx-auto">
+            Os valores calculados são estimativas de referência com finalidade educativa e não
+            substituem a avaliação de um médico, nutricionista ou educador físico.
+          </p>
         </div>
       </footer>
     </div>
